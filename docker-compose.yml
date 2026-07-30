@@ -1,0 +1,48 @@
+name: polza-companies
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: polza-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-polza}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-polza}
+      POSTGRES_DB: ${POSTGRES_DB:-polza}
+      # Нужно для корректной сортировки русских названий в ORDER BY.
+      LANG: ru_RU.utf8
+      POSTGRES_INITDB_ARGS: '--encoding=UTF8'
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # `--wait` в docker compose up опирается на этот healthcheck,
+      # поэтому миграции не стартуют раньше готовности базы.
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-polza} -d ${POSTGRES_DB:-polza}']
+      interval: 3s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: polza-app
+    restart: unless-stopped
+    # Поднимается отдельно: `docker compose --profile app up -d --build`.
+    # По умолчанию для разработки достаточно только Postgres + `npm run dev`.
+    profiles: ['app']
+    environment:
+      # Внутри compose-сети база доступна по имени сервиса.
+      DATABASE_URL: postgresql://${POSTGRES_USER:-polza}:${POSTGRES_PASSWORD:-polza}@postgres:5432/${POSTGRES_DB:-polza}
+      NODE_ENV: production
+    ports:
+      - '${APP_PORT:-3000}:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:

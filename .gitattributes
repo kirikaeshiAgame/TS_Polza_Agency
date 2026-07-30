@@ -1,0 +1,23 @@
+# Переводы строк в репозитории всегда LF — так же, как в .editorconfig.
+# Без этого файла Windows-клиент подставит CRLF при выгрузке, и коллеги
+# на macOS и в CI увидят различия во всех строках файла вместо реальных правок.
+* text=auto eol=lf
+
+# Исходная выгрузка хранится байт в байт: это входные данные «как есть»,
+# и менять в них даже переводы строк нельзя — review.csv приходит с CRLF,
+# и загрузчик должен разбирать ровно тот файл, который прислали.
+data_pack/** -text
+
+# Бинарные файлы Git трогать не должен.
+*.png binary
+*.jpg binary
+*.ico binary
+*.zip binary
+*.docx binary
+
+# Сгенерированные файлы не участвуют в статистике языков и сворачиваются
+# в diff на GitHub: смотреть построчные различия в них незачем.
+package-lock.json linguist-generated=true -diff
+db/schema.sql   linguist-generated=true
+ANOMALIES.md    linguist-generated=true
+REPORT.md       linguist-generated=true

@@ -1,0 +1,29 @@
+# Зависимости
+node_modules/
+
+# Сборка Next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Переменные окружения — в репозиторий попадает только .env.example
+.env
+.env.local
+.env.*.local
+
+# Тесты
+coverage/
+playwright-report/
+test-results/
+blob-report/
+.playwright/
+
+# Исходные материалы задания (не часть кодовой базы)
+*.docx
+*.zip
+
+# Системный мусор
+.DS_Store
+Thumbs.db
+*.log
