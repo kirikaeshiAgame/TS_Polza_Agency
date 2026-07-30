@@ -1,0 +1,32 @@
+# Всё, что не нужно в контексте сборки: чем меньше контекст,
+# тем быстрее сборка и тем меньше поводов для лишней инвалидации кэша слоёв.
+
+node_modules
+.next
+out
+
+.git
+.github
+.vscode
+.idea
+
+# Секреты в образ не попадают ни при каких обстоятельствах.
+.env
+.env.local
+.env.*.local
+
+coverage
+playwright-report
+test-results
+docs/screenshots
+dev.log
+
+*.md
+!README.md
+
+*.docx
+*.zip
+
+Dockerfile
+.dockerignore
+docker-compose.yml
