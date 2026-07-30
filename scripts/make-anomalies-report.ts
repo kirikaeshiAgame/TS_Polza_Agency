@@ -15,6 +15,7 @@ import {
   ANOMALY_TITLES,
   type AnomalySeverity,
 } from '../src/domain/anomaly/Anomaly';
+import { FORMS, withCount } from '../src/domain/shared/pluralizeRu';
 import { createAppContext } from '../src/infrastructure/composition';
 import type {
   AnomalyGroup,
@@ -62,7 +63,10 @@ await runScript('Отчёт по аномалиям', async () => {
 
   const total = groups.reduce((sum, group) => sum + group.total, 0);
 
-  context.logger.info(`ANOMALIES.md обновлён: ${groups.length} классов, ${total} находок`);
+  context.logger.info(
+    `ANOMALIES.md обновлён: ${withCount(groups.length, FORMS.kind)}, ` +
+      withCount(total, FORMS.finding),
+  );
 });
 
 interface ReportInput {
@@ -101,7 +105,8 @@ function header(total: number, kinds: number): string[] {
     '> Файл генерируется командой `npm run report:anomalies` из таблицы `data_anomalies`,',
     '> которую наполняет загрузчик. Цифры здесь всегда соответствуют текущему состоянию базы.',
     '',
-    `Всего зафиксировано находок: **${total}**, различных классов — **${kinds}**.`,
+    `Всего зафиксировано ${withCount(total, FORMS.finding)}, ` +
+      `различных классов — **${kinds}**.`,
     '',
     'Главное, на что стоит посмотреть в первую очередь:',
     '',
@@ -157,22 +162,39 @@ function renderGroup(group: AnomalyGroup): string[] {
     '',
   ];
 
-  lines.push(
-    `Как обработано: ${ANOMALY_HANDLING[group.kind]}.`,
-    '',
-    '| Где | Идентификатор | Поле | Было | Стало |',
-    '| --- | --- | --- | --- | --- |',
+  lines.push(`Как обработано: ${ANOMALY_HANDLING[group.kind]}.`, '');
+
+  // У части классов исходного и починенного значения нет вовсе — например,
+  // «отзывы есть, а оценки нет». Колонки «Было/Стало» были бы пустыми,
+  // а суть находки лежит в примечании, поэтому таблица меняет форму.
+  const hasValues = group.examples.some(
+    (example) => example.rawValue !== null || example.resolvedValue !== null,
   );
 
-  for (const example of group.examples) {
-    lines.push(
-      `| \`${example.lineRef}\` | ${example.sourceId ?? '—'} | ${example.field ?? '—'} | ` +
-        `${cell(example.rawValue)} | ${cell(example.resolvedValue)} |`,
-    );
+  if (hasValues) {
+    lines.push('| Где | Идентификатор | Поле | Было | Стало |', '| --- | --- | --- | --- | --- |');
+
+    for (const example of group.examples) {
+      lines.push(
+        `| \`${example.lineRef}\` | ${example.sourceId ?? '—'} | ${example.field ?? '—'} | ` +
+          `${cell(example.rawValue)} | ${cell(example.resolvedValue)} |`,
+      );
+    }
+  } else {
+    lines.push('| Где | Идентификатор | Поле | Что именно |', '| --- | --- | --- | --- |');
+
+    for (const example of group.examples) {
+      lines.push(
+        `| \`${example.lineRef}\` | ${example.sourceId ?? '—'} | ${example.field ?? '—'} | ` +
+          `${escapeCell(example.note) ?? '—'} |`,
+      );
+    }
   }
 
-  if (group.total > group.examples.length) {
-    lines.push('', `_…и ещё ${group.total - group.examples.length} того же класса._`);
+  const hidden = group.total - group.examples.length;
+
+  if (hidden > 0) {
+    lines.push('', `_…и ещё ${withCount(hidden, FORMS.finding)} того же класса._`);
   }
 
   lines.push('');
@@ -250,14 +272,26 @@ function specificationMismatch(): string[] {
   ];
 }
 
-/** Значение в ячейке таблицы: пайпы и переводы строк ломают Markdown. */
+/** Значение выгрузки в ячейке таблицы: моношрифтом, чтобы пробелы были видны. */
 function cell(value: string | null): string {
+  const escaped = escapeCell(value);
+
+  return escaped === null ? '—' : `\`${escaped}\``;
+}
+
+/**
+ * Готовит текст к вставке в ячейку Markdown-таблицы.
+ *
+ * Вертикальная черта и перевод строки разрушают разметку таблицы, а слишком
+ * длинное значение (например, вся строка JSON при сдвиге колонок) делает
+ * таблицу нечитаемой — поэтому обрезается с многоточием.
+ */
+function escapeCell(value: string | null): string | null {
   if (value === null) {
-    return '—';
+    return null;
   }
 
   const escaped = value.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
-  const shortened = escaped.length > 110 ? `${escaped.slice(0, 107)}…` : escaped;
 
-  return `\`${shortened}\``;
+  return escaped.length > 110 ? `${escaped.slice(0, 107)}…` : escaped;
 }

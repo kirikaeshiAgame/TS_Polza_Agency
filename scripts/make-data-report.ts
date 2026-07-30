@@ -6,6 +6,7 @@
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
+import { FORMS, pluralizeRu, withCount } from '../src/domain/shared/pluralizeRu';
 import { createAppContext } from '../src/infrastructure/composition';
 import type {
   FieldCompleteness,
@@ -47,7 +48,7 @@ await runScript('Отчёт по данным', async () => {
     '> Файл генерируется командой `npm run report:data` из текущего состояния базы.',
     '> Перечень найденных странностей — в [ANOMALIES.md](ANOMALIES.md).',
     '',
-    `В базе **${total}** компаний.`,
+    `В базе **${total}** ${pluralizeRu(total, FORMS.company)}.`,
     '',
     '## Что было загружено',
     '',
@@ -99,7 +100,7 @@ await runScript('Отчёт по данным', async () => {
 
   await writeFile(path, `${lines.join('\n')}\n`, 'utf8');
 
-  context.logger.info(`REPORT.md обновлён: ${total} компаний в базе`);
+  context.logger.info(`REPORT.md обновлён: в базе ${withCount(total, FORMS.company)}`);
 });
 
 function jsonSection(run: ImportRunSummary | undefined): string[] {
@@ -110,10 +111,11 @@ function jsonSection(run: ImportRunSummary | undefined): string[] {
   return [
     '### JSON-выгрузка',
     '',
-    `Конверт каждой страницы объявляет \`total: 1000\`, и ровно столько записей прочитано`,
-    `(20 файлов по 50). Но уникальных компаний — **${run.rowsInserted}**: ${run.rowsDeduplicated} строк`,
-    'повторяются в выгрузке байт в байт. То есть заявленный размер выгрузки и реальное число',
-    'компаний в ней не совпадают, и загрузка «в лоб» дала бы шесть лишних записей.',
+    `Конверт каждой страницы объявляет \`total: ${run.rowsRead}\`, и ровно столько записей`,
+    `прочитано (20 файлов по 50). Но уникальных компаний — **${run.rowsInserted}**:`,
+    `${withCount(run.rowsDeduplicated, FORMS.row)} повторяются в выгрузке байт в байт.`,
+    'То есть заявленный размер выгрузки и реальное число компаний в ней не совпадают,',
+    `а загрузка «в лоб» дала бы ${withCount(run.rowsDeduplicated, FORMS.row)} лишних.`,
     '',
   ];
 }

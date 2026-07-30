@@ -6,6 +6,7 @@ import { PhoneNumber } from '../../../domain/company/values/PhoneNumber';
 import { Rating } from '../../../domain/company/values/Rating';
 import { ReviewsCount } from '../../../domain/company/values/ReviewsCount';
 import { Website } from '../../../domain/company/values/Website';
+import { FORMS, withCount } from '../../../domain/shared/pluralizeRu';
 import { normalizedText, stringifyUnknown } from '../../../domain/shared/text';
 import type { AnomalyCollector } from '../AnomalyCollector';
 
@@ -501,7 +502,7 @@ export class CompanyNormalizer {
         lineRef,
         sourceId,
         field: 'rating',
-        note: `отзывов ${reviewsCount}, но оценка отсутствует`,
+        note: `${withCount(reviewsCount, FORMS.review)}, но оценки нет`,
       });
 
       return;
